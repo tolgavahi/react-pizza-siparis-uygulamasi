@@ -26,7 +26,7 @@ not: bu uygulama sadece frontend kısmıdır, backend tarafı yoktur. fakat form
 const PIZZA_FIYAT = 85.5 // Pizzanın Baz Fiyatı
 const EKSTRA_FIYAT = 5 // Her ekstra malzeme için ek fiyat
 const MAX_EKSTRA = 10 // Maksimum ekstra malzeme sayısı
-const toplamTutar = 0
+
 // Ekstra malzemeler
 const ekstralar = [
   'Pepperoni',
@@ -46,20 +46,47 @@ const ekstralar = [
 function PizzaForm({ onSiparisVer }) {
   const [adet, setAdet] = useState(1)
 
-  // Boyut seçeneği / fiyat etkisi
-  const secenekler = [
-    { id: 'kucuk', label: 'Küçük', fiyat: 0 },
-    { id: 'orta', label: 'Orta', fiyat: 25 },
-    { id: 'buyuk', label: 'Büyük', fiyat: 50 },
-  ]
+    const [boyut, setBoyut] = useState('')
+  const [hamur, setHamur] = useState('')
+  const [ekstraMalzemeler, setEkstraMalzemeler] = useState([])
+const [siparisNotu, setSiparisNotu] = useState('')
 
+const secenekler = [
+  { id: 'kucuk', label: 'Küçük', fiyat: 0 },
+  { id: 'orta', label: 'Orta', fiyat: 25 },
+  { id: 'buyuk', label: 'Büyük', fiyat: 50 },
+]
 
+const boyutFiyati =
+  secenekler.find((item) => item.id === boyut)?.fiyat || 0
 
+const hamurFiyati = hamur === 'kalin' ? 20 : 0
 
+const ekstraFiyati = ekstraMalzemeler.length * EKSTRA_FIYAT
+
+const birimFiyat =
+  PIZZA_FIYAT + boyutFiyati + hamurFiyati + ekstraFiyati
+
+const toplamTutar = birimFiyat * adet
   return (
     <Container className="form-container">
-      { /* Form submit event handler ekleyin */}
-      <Form>
+      <Form onSubmit={(e) => {
+  e.preventDefault()
+
+  if (!boyut || !hamur) {
+    alert('Lütfen boyut ve hamur seçiniz.')
+    return
+  }
+
+  onSiparisVer({
+    adet,
+    boyut,
+    hamur,
+    ekstraMalzemeler,
+    siparisNotu,
+    toplamTutar
+  })
+}}>
         <h1>Position Absolute Acı Pizza</h1>
 
         <div className="info">
@@ -77,38 +104,33 @@ function PizzaForm({ onSiparisVer }) {
           lezzetli bir yemektir. Küçük bir pizzaya bazen pizzetta denir.
         </p>
 
-        <Row>
+  
+                <Row>
           <Col xs={12} md={6}>
             <h3>Boyut Seç</h3>
-            {
-              /* Boyut seçeneğini radio button olarak buraya ekleyin
-                Örnekte tek bir ürün için var ama array den alarak loop ile burada örnek yapıyı koyun
-  
-                örnek yapı:
-              <FormGroup check>
+            {secenekler.map((secenek) => (
+              <FormGroup check key={secenek.id}>
                 <Input
                   type="radio"
                   name="boyut"
-                  id="kucuk"
-                  onChange={}
+                  id={secenek.id}
+                  value={secenek.id}
+                  checked={boyut === secenek.id}
+                  onChange={(e) => setBoyut(e.target.value)}
                 />
-                <Label for="kucuk" check>
-                  Küçük (25cm) (+10 TL)
+                <Label for={secenek.id} check>
+                  {secenek.label}
                 </Label>
               </FormGroup>
-               
-              */
-            }
-
+            ))}
           </Col>
+
           <Col xs={12} md={6}>
             <h3>Hamur Seç</h3>
-            {/*
-            Kopya: controlled components ve change event handler ekleyelim... 
-            fiyata etkisi selectbox içinde yazıyor, onu dikkate alalım
-            */}
             <Input
               type="select"
+              value={hamur}
+              onChange={(e) => setHamur(e.target.value)}
             >
               <option value="">Hamur Kalınlığı</option>
               <option value="ince">İnce</option>
@@ -116,28 +138,45 @@ function PizzaForm({ onSiparisVer }) {
             </Input>
           </Col>
         </Row>
+</Row>
+
+  type="select"
+>
+  <option value="">Hamur Kalınlığı</option>
+  <option value="ince">İnce</option>
+  <option value="kalin">Kalın (+20 TL)</option>
+</Input>
+          </Col>
+        </Row>
 
         <h3>Ekstra Malzemeler</h3>
         <Row>
-          {
-            /*
-              Ekstra malzemeleri checkbox olarak buraya ekleyin
-              Örnekte tek bir malzeme için için var ama array den alarak loop ile burada örnek yapıyı koyun
-
-              <Col xs={6} md={4}>
-                  <FormGroup check>
-                    <Input
-                      type="checkbox"
-                      id=""
-                      checked={}
-                    />
-                    <Label for="">
-                      Pepperoni
-                    </Label>
-                  </FormGroup>
-                </Col>
-            */
+           {ekstralar.map((malzeme) => (
+  <Col xs={6} md={4} key={malzeme}>
+    <FormGroup check>
+      <Input
+        type="checkbox"
+        id={malzeme}
+        checked={ekstraMalzemeler.includes(malzeme)}
+        onChange={(e) => {
+          if (e.target.checked) {
+            if (ekstraMalzemeler.length < MAX_EKSTRA) {
+              setEkstraMalzemeler([...ekstraMalzemeler, malzeme])
+            }
+          } else {
+            setEkstraMalzemeler(
+              ekstraMalzemeler.filter((item) => item !== malzeme)
+            )
           }
+        }}
+      />
+      <Label for={malzeme}>
+        {malzeme}
+      </Label>
+    </FormGroup>
+  </Col>
+))}
+            
 
         </Row>
 
@@ -146,7 +185,8 @@ function PizzaForm({ onSiparisVer }) {
           type="textarea"
           rows="2"
           placeholder="Siparişine eklemek istediğin bir not var mı?"
-          value=""
+        value={siparisNotu}
+          onChange={(e) => setSiparisNotu(e.target.value)}
         />
 
         <hr />
@@ -154,35 +194,37 @@ function PizzaForm({ onSiparisVer }) {
         <Row className="order-section">
           <Col xs={12} md={5}>
             <div className="quantity">
-              { /* adeti bir azaltacak bir kontrol yazın : parametre : adet */}
-              <Button
-                type="button"
-                className="quantity-btn"
-              >
-                -
-              </Button>
+            <Button
+  type="button"
+  className="quantity-btn"
+  onClick={() => setAdet(Math.max(1, adet - 1))}
+>
+  -
+</Button>
+            
               <span className="quantity-value">{adet}</span>
-              { /* adeti bir artıracak bir kontrol yazın : parametre : adet */}
               <Button
-                type="button"
-                className="quantity-btn"
-              >
-                +
-              </Button>
+  type="button"
+  className="quantity-btn"
+  onClick={() => setAdet(adet + 1)}
+>
+  +
+</Button>
             </div>
           </Col>
           <Col xs={12} md={7}>
             <Card className="summary-details">
               <CardBody>
                 <h3>Sipariş Toplamı</h3>
-                <div className="summary-row">
-                  <span>Seçimler</span>
-                  <span>₺</span>
-                </div>
-                <div className="summary-row total">
-                  <span>Toplam</span>
-                  <span>₺</span>
-                </div>
+               <div className="summary-row">
+  <span>Seçimler</span>
+  <span>₺{birimFiyat.toFixed(2)}</span>
+</div>
+
+<div className="summary-row total">
+  <span>Toplam</span>
+  <span>₺{toplamTutar.toFixed(2)}</span>
+</div>
               </CardBody>
             </Card>
             <Button type="submit" block className="order-button">
